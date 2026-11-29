@@ -16,6 +16,7 @@ const SUBMISSION_UUID = "40000000-4000-4000-8000-400000000004";
 const RECEIPT_ID = "50000000-5000-4000-8000-500000000005";
 const CONTINUATION_TOKEN = `l4sc1_${"A".repeat(43)}`;
 const API_ORIGIN = "https://call-taker-os.vercel.app";
+const CHECKOUT_API_ORIGIN = "https://ctos.thecalltaker.com";
 
 function inlineScript(html, marker) {
   const scripts = Array.from(html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi), (match) => match[1]);
@@ -173,7 +174,7 @@ function checkoutHarness(recoveredContinuation) {
     if (String(url).includes("/api/public/square-checkout-status")) {
       return response({ status: "payment_pending" });
     }
-    if (String(url) === `${API_ORIGIN}/api/public/setup-continuation`) {
+    if (String(url) === `${CHECKOUT_API_ORIGIN}/api/public/setup-continuation`) {
       return response({ ok: true, setupContinuation: recoveredContinuation });
     }
     throw new Error(`unexpected provider-free test URL: ${url}`);
@@ -312,9 +313,9 @@ test("checkout Resume posts the payment-free binding, stores only a valid contin
   assert.equal(stored.checkoutAttemptId, CHECKOUT_ID);
   assert.equal(stored.correlationId, CORRELATION_ID);
   assert.equal(stored.sessionId, SESSION_ID);
-  assert.equal(stored.apiOrigin, API_ORIGIN);
+  assert.equal(stored.apiOrigin, CHECKOUT_API_ORIGIN);
   assert.equal(harness.local.values.size, 0, "continuation never reaches localStorage");
-  assert.deepEqual(harness.assigned, ["/onboarding/intake.html#setup"]);
+  assert.deepEqual(harness.assigned, ["/onboarding/receptionist-setup.html"]);
   assert.equal(harness.assigned[0].includes(CONTINUATION_TOKEN), false, "redirect contains no bearer token");
   assert.deepEqual(harness.replaced, []);
 });
