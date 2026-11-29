@@ -16,7 +16,7 @@ const PUBLICATION_SEED_SHA256 = "8bcaf881d4598dce804da777dc76c6f336210cd3fc76d22
 const CORRELATION_ID = "32345678-1234-4123-8123-123456789012";
 const TEST_RUN_ID = "42345678-1234-4123-8123-123456789012";
 
-function environment(search, initialAttribution, config = {}) {
+function environment(search, initialAttribution, config = {}, pageView = "homepage_view") {
   const storage = new Map();
   const requests = [];
   const scripts = [];
@@ -31,7 +31,7 @@ function environment(search, initialAttribution, config = {}) {
   const body = {
     dataset: {},
     getAttribute(name) {
-      if (name === "data-tct-view") return "homepage_view";
+      if (name === "data-tct-view") return pageView;
       if (name === "data-tct-page") return "homepage";
       return "";
     },
@@ -72,6 +72,16 @@ function environment(search, initialAttribution, config = {}) {
   const context = vm.createContext({ window, document, URL, URLSearchParams, Date, JSON, Object, Math, Uint8Array, CustomEvent: window.CustomEvent });
   return { context, window, storage, requests, anchor, scripts, gtagEvents };
 }
+
+test("unmarked or unknown page markers still produce a page view", () => {
+  for (const marker of ["", "not_a_supported_event"]) {
+    const env = environment("", null, {}, marker);
+    vm.runInContext(canonical, env.context);
+    assert.equal(env.requests.length, 1);
+    assert.equal(env.requests[0].body.event_type, "page_view");
+    assert.equal(env.requests[0].body.page_path, "/");
+  }
+});
 
 test("controlled QA persists labelled CTOS evidence without initializing Meta or emitting gtag", () => {
   const env = environment(`?tct_attribution_test=${TEST_RUN_ID}`, null, { allowGtag: true });
