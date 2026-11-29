@@ -326,8 +326,9 @@
 
   function initPageView() {
     var eventName = doc.body && doc.body.getAttribute("data-tct-view");
-    if (eventName) record(eventName, doc.body);
-
+    // Pages that load this tracker without a recognised page marker still
+    // need a first-party page view so the last observed page is meaningful.
+    record(allowedEvents[eventName] ? eventName : "page_view", doc.body);
   }
 
   function initClicks() {
