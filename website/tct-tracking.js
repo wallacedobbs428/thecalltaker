@@ -33,6 +33,8 @@
   function store(v) { try { root.localStorage.setItem(key, v); return true; } catch (_) { return false; } }
   function load() {
     if (excluded || root.navigator.globalPrivacyControl === true || read() !== 'yes' || doc.getElementById('tct-wholayer-tag')) return;
+    root.wholayer = root.wholayer || function () { (root.wholayer.q = root.wholayer.q || []).push(arguments); };
+    root.wholayer('consent', true);
     var s = doc.createElement('script');
     s.id = 'tct-wholayer-tag'; s.async = true;
     s.src = 'https://cdn.wholayer.com/t.js';
