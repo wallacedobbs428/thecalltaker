@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://sandbox.web.squarecdn.com https://web.squarecdn.com; frame-src 'self' https://sandbox.web.squarecdn.com https://web.squarecdn.com; connect-src 'self' https://call-taker-square-sandbox.vercel.app https://call-taker-os.vercel.app https://sandbox.web.squarecdn.com https://web.squarecdn.com https://pci-connect.squareupsandbox.com https://pci-connect.squareup.com https://o160250.ingest.sentry.io; style-src 'self' 'unsafe-inline' https://sandbox.web.squarecdn.com https://web.squarecdn.com; font-src 'self' https://square-fonts-production-f.squarecdn.com https://cash-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net; img-src 'self' data:; worker-src 'self' blob:; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://sandbox.web.squarecdn.com https://web.squarecdn.com; frame-src 'self' https://sandbox.web.squarecdn.com https://web.squarecdn.com; connect-src 'self' https://call-taker-square-sandbox.vercel.app https://call-taker-os.vercel.app https://ctos.thecalltaker.com https://sandbox.web.squarecdn.com https://web.squarecdn.com https://pci-connect.squareupsandbox.com https://pci-connect.squareup.com https://o160250.ingest.sentry.io; style-src 'self' 'unsafe-inline' https://sandbox.web.squarecdn.com https://web.squarecdn.com; font-src 'self' https://square-fonts-production-f.squarecdn.com https://cash-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net; img-src 'self' data:; worker-src 'self' blob:; upgrade-insecure-requests">
   <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#07110c">
   <meta name="description" content="Start your 14-day The Call Taker trial through a secure Square card checkout with clear renewal terms and protected onboarding.">
@@ -260,7 +260,7 @@
   <script>
     (function () {
       var SANDBOX_CHECKOUT_HOST = 'call-taker-square-sandbox-checkout.vercel.app';
-      var API_ORIGIN = window.location.hostname === SANDBOX_CHECKOUT_HOST ? 'https://call-taker-square-sandbox.vercel.app' : 'https://call-taker-os.vercel.app';
+      var API_ORIGIN = window.location.hostname === SANDBOX_CHECKOUT_HOST ? 'https://call-taker-square-sandbox.vercel.app' : 'https://ctos.thecalltaker.com';
       var API = API_ORIGIN + '/api/public/square-trial';
       var STATUS_API = API_ORIGIN + '/api/public/square-checkout-status';
       var SETUP_RECOVERY_API = API_ORIGIN + '/api/public/setup-continuation';
@@ -429,21 +429,24 @@
           expiresAt: setup.expiresAt,
           submitPath: setup.submitPath,
           apiOrigin: API_ORIGIN,
-          state: 'setup_continuation_issued'
+          state: 'setup_continuation_issued',
+          plan: setup.plan || '',
+          businessName: fields[0].value.trim(),
+          contactEmail: fields[3].value.trim()
         };
         try {
           sessionStorage.setItem(SETUP_CONTINUATION_KEY, JSON.stringify(handoff));
           var stored = JSON.parse(sessionStorage.getItem(SETUP_CONTINUATION_KEY) || 'null');
           if (!stored || stored.continuationToken !== handoff.continuationToken || stored.sessionId !== handoff.sessionId) return false;
         } catch (_) { return false; }
-        window.location.assign('/onboarding/intake.html#setup');
+        window.location.assign('/onboarding/receptionist-setup.html');
         return true;
       }
       function hasStoredSetupContinuation() {
         try {
           var value = JSON.parse(sessionStorage.getItem(SETUP_CONTINUATION_KEY) || 'null');
           return value && validSetupContinuation(value, value.checkoutAttemptId, value.correlationId) && validCheckoutUuid(value.sessionId)
-            && (value.apiOrigin === 'https://call-taker-os.vercel.app' || value.apiOrigin === 'https://call-taker-square-sandbox.vercel.app');
+            && (value.apiOrigin === 'https://call-taker-os.vercel.app' || value.apiOrigin === 'https://ctos.thecalltaker.com' || value.apiOrigin === 'https://call-taker-square-sandbox.vercel.app');
         } catch (_) { return false; }
       }
       // END setup continuation handoff
@@ -611,7 +614,7 @@
           var billingPostalCode = token.details && token.details.billing && token.details.billing.postalCode ? String(token.details.billing.postalCode).trim() : '';
           if (!/^\d{5}(?:-\d{4})?$/.test(billingPostalCode)) throw new Error('Please enter a valid billing ZIP code in the secure card form.');
           requestSent = true;
-          var response = await fetch(API, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ plan:key, sourceId:token.token, idempotencyKey:requestIdentity.idempotencyKey, correlationId:requestIdentity.correlationId, sessionId:requestIdentity.sessionId, acceptedOfferVersion:requestIdentity.acceptedOfferVersion, acceptedCorrespondenceVersion:requestIdentity.acceptedCorrespondenceVersion, consentToAutomatedEmail:requestIdentity.consentToAutomatedEmail, attribution:requestIdentity.attribution, businessName:fields[0].value.trim(), givenName:fields[1].value.trim(), familyName:fields[2].value.trim(), email:fields[3].value.trim(), phone:fields[4].value.trim(), preferredContactMethod:requestIdentity.consentToAutomatedEmail === true ? 'email' : fields[5].value, cardholderName:fields[6].value.trim(), billingPostalCode:billingPostalCode, consentToStoreCard:true, consentToFollowUp:true, website:'' }) });
+          var response = await fetch(API, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ plan:key, sourceId:token.token, idempotencyKey:requestIdentity.idempotencyKey, correlationId:requestIdentity.correlationId, sessionId:requestIdentity.sessionId, acceptedOfferVersion:requestIdentity.acceptedOfferVersion, acceptedCorrespondenceVersion:requestIdentity.acceptedCorrespondenceVersion, consentToAutomatedEmail:requestIdentity.consentToAutomatedEmail, attribution:requestIdentity.attribution, businessName:fields[0].value.trim(), givenName:fields[1].value.trim(), familyName:fields[2].value.trim(), email:fields[3].value.trim(), phone:fields[4].value.trim(), preferredContactMethod:requestIdentity.consentToAutomatedEmail === true ? 'email' : fields[5].value, cardholderName:fields[6].value.trim(), billingPostalCode:billingPostalCode, consentToStoreCard:true, consentToFollowUp:true, website:'' }) });
           var result = await response.json();
           if (!response.ok || !result.ok || SETUP_ELIGIBLE_STATES.indexOf(result.status) < 0 || !result.checkoutAttemptId || result.correlationId !== requestIdentity.correlationId) throw new Error(result.error || 'Unable to submit secure checkout.');
           if (window.TCTFunnelEvents) window.TCTFunnelEvents.record('checkout_request_accepted_ui', form);
@@ -623,7 +626,7 @@
         finally { if (document.getElementById('form')) { submit.textContent = 'Start my 14-day free trial'; refresh(); } }
       });
       try {
-        if (hasStoredSetupContinuation()) { window.location.assign('/onboarding/intake.html#setup'); return; }
+        if (hasStoredSetupContinuation()) { window.location.assign('/onboarding/receptionist-setup.html'); return; }
         var pending = readCheckoutIdentity();
         if (pending && pending.plan === key && validCheckoutUuid(pending.checkoutAttemptId) && validCheckoutUuid(pending.correlationId)) { showPending(pending); return; }
       } catch (_) {}

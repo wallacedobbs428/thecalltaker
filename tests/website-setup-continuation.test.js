@@ -7,13 +7,14 @@ const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const checkout = read("website/card-checkout.html");
 const intake = read("website/onboarding/intake.html");
+const receptionist = read("website/onboarding/receptionist-setup.html");
 const deploy = read(".github/workflows/deploy.yml");
 const nextSteps = read("website/onboarding/next-steps.html");
 
 assert.match(checkout, /tct_setup_continuation_v1/, "checkout stores the server-issued setup continuation");
 assert.match(checkout, /result\.setupContinuation/, "checkout accepts only the server-issued continuation");
 assert.match(checkout, /sessionStorage\.setItem\(SETUP_CONTINUATION_KEY/, "continuation stays in session storage");
-assert.match(checkout, /\/onboarding\/intake\.html#setup/, "accepted checkout immediately opens the existing questionnaire");
+assert.match(checkout, /\/onboarding\/receptionist-setup\.html/, "accepted checkout opens the receptionist setup page");
 assert.match(checkout, /subscription_scheduled_pending_human_review/, "checkout replay may continue after signed evidence advances state");
 assert.match(checkout, /trial_active_pending_human_review/, "legacy eligible human-review state remains resumable");
 assert.match(checkout, /\/api\/public\/setup-continuation/, "checkout uses the payment-free recovery route");
@@ -53,7 +54,10 @@ const setupScript = intake.match(/\/\/ BEGIN checkout-bound setup questionnaire(
 assert.ok(setupScript, "checkout-bound setup script is delimited for review");
 assert.doesNotMatch(setupScript[1], /ownerEmail|ownerPhone|paymentMethod|sourceId/, "setup body excludes duplicate contact and payment data");
 
-assert.match(deploy, /onboarding\/intake\.html/, "Pages artifact explicitly includes the setup questionnaire");
+assert.match(deploy, /onboarding\/intake\.html/, "Pages artifact explicitly includes the existing setup questionnaire");
+assert.match(deploy, /onboarding\/receptionist-setup\.html/, "Pages artifact includes the new setup page");
+assert.match(receptionist, /http-equiv="Content-Security-Policy"/, "new setup page has an explicit content policy");
+assert.doesNotMatch(receptionist, /localStorage|googletagmanager|google-analytics|connect\.facebook|fbq\(/, "setup page avoids persistent script-readable tokens and third-party analytics");
 assert.doesNotMatch(nextSteps, /(?:Payment|Setup questionnaire) received/i, "a directly opened next-steps URL makes no durable receipt claim");
 assert.match(nextSteps, /This page alone does not prove submission, payment, provider routing, or activation/, "next steps is explicitly non-evidentiary");
 assert.match(nextSteps, /href="\/onboarding\/intake\.html#configuration-review">Return to protected configuration review<\//, "static next steps can return to protected review without a token URL");
